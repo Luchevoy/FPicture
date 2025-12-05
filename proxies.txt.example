@@ -20,3 +20,15 @@ ss://YWVzLTI1Ni1nY206cGFzc3dvcmQxMjM=@ss-server.com:8388#ShadowsocksExample
 
 # Shadowsocks (plain)
 ss://aes-256-gcm:password@example.com:8388#SS2
+
+# VMess (Base64 JSON config)
+vmess://eyJhZGQiOiIxOTIuMTY4LjEuMSIsInBvcnQiOjIwNTMsImlkIjoiYTFiMmMzZDQtZTVmNi03ODkwLWFiY2QtZWYxMjM0NTY3ODkwIiwiYWlkIjowLCJuZXQiOiJ0Y3AiLCJ0eXBlIjoibm9uZSIsInRscyI6IiIsInBzIjoiTXlWTWVzcyJ9#Demo
+
+# VMess (структурированный)
+vmess://{"add":"server.example.com","port":2053,"id":"uuid-string","net":"tcp","type":"none","ps":"MyVMess"}
+
+# Hysteria2 (HY2)
+hy2://password123@hy2.example.com:443?obfs=salamander#HY2Proxy
+
+# Hysteria2 (длинный формат)
+hysteria2://password123@hysteria-server.net:443?sni=example.com#Hysteria2Example

@@ -6,6 +6,7 @@ from __future__ import annotations
 import base64
 import binascii
 import concurrent.futures
+import json
 import os
 import socket
 import sqlite3
@@ -87,8 +88,11 @@ class ProxyParser:
         "socks5h": 1080,
         "vless": 443,
         "trojan": 443,
+        "vmess": 443,
         "shadowsocks": 8388,
         "ss": 8388,
+        "hy2": 443,
+        "hysteria2": 443,
     }
 
     def parse(self, raw_uri: str) -> ProxyRecord:
@@ -103,6 +107,12 @@ class ProxyParser:
 
         if scheme == "ss":
             return self._parse_shadowsocks(value)
+
+        if scheme == "vmess":
+            return self._parse_vmess(value)
+
+        if scheme in ("hy2", "hysteria2"):
+            return self._parse_hysteria2(value)
 
         if scheme not in self.DEFAULT_PORTS:
             raise ValueError(f"Неподдерживаемый протокол: {scheme}")
@@ -179,6 +189,78 @@ class ProxyParser:
         except (binascii.Error, UnicodeDecodeError) as exc:
             raise ValueError("Не удалось декодировать Base64 строку") from exc
 
+    def _parse_vmess(self, uri: str) -> ProxyRecord:
+        """Parse VMess URI format: vmess://base64(config) or vmess://json-config"""
+        try:
+            body = uri[8:]  # remove "vmess://"
+            fragmentless, *_ = (body.split("#", 1) + [""])
+
+            try:
+                config_str = self._decode_base64(fragmentless)
+            except ValueError:
+                config_str = fragmentless
+
+            try:
+                config = json.loads(config_str)
+            except json.JSONDecodeError as exc:
+                raise ValueError("Не удалось парсить VMess конфиг JSON") from exc
+
+            host = config.get("add") or config.get("server")
+            port = config.get("port", 443)
+            password = config.get("id")  # UUID
+            alias = config.get("ps", "")
+
+            if not host:
+                raise ValueError("Не указан адрес сервера в VMess конфиге")
+
+            try:
+                port = int(port)
+            except (ValueError, TypeError) as exc:
+                raise ValueError("Некорректный порт VMess") from exc
+
+            return ProxyRecord(
+                protocol="vmess",
+                hostname=host,
+                port=port,
+                username=alias or None,
+                password=password,
+                params={"type": config.get("net", "tcp"), "tls": config.get("tls", "")},
+                uri=uri,
+            )
+        except ValueError:
+            raise
+        except Exception as exc:
+            raise ValueError(f"Ошибка парсинга VMess: {exc}") from exc
+
+    def _parse_hysteria2(self, uri: str) -> ProxyRecord:
+        """Parse Hysteria2/HY2 URI format: hy2://password@host:port?params or hysteria2://..."""
+        try:
+            parsed = urlparse(uri)
+            scheme = parsed.scheme
+
+            password = parsed.username or parsed.path.split("@")[0] if "@" in parsed.path else ""
+            host = parsed.hostname
+            port = parsed.port or self.DEFAULT_PORTS.get(scheme, 443)
+
+            if not host:
+                raise ValueError("Не указан адрес сервера HY2")
+
+            params = self._extract_params(parsed.query)
+
+            return ProxyRecord(
+                protocol=scheme,
+                hostname=host,
+                port=port,
+                username=None,
+                password=password if password else None,
+                params=params,
+                uri=uri,
+            )
+        except ValueError:
+            raise
+        except Exception as exc:
+            raise ValueError(f"Ошибка парсинга HY2: {exc}") from exc
+
 
 @dataclass
 class ProxyResult:
@@ -204,7 +286,7 @@ class ProxyTester:
         if proxy.protocol in SUPPORTED_REQUEST_SCHEMES:
             return self._test_via_requests(proxy)
 
-        if proxy.protocol in {"vless", "trojan", "shadowsocks"}:
+        if proxy.protocol in {"vless", "trojan", "shadowsocks", "vmess", "hy2", "hysteria2"}:
             return self._probe_tcp(proxy)
 
         return ProxyResult(proxy=proxy, is_active=False, latency_ms=None, error="Неизвестный протокол")

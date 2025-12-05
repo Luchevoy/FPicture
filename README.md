@@ -4,7 +4,7 @@
 
 ## Возможности
 - чтение списка прокси из файла `proxies.txt` (одна ссылка/URI в строке);
-- парсинг популярных форматов (VLESS, Trojan, Shadowsocks, HTTP, SOCKS);
+- парсинг популярных форматов (HTTP/S, SOCKS4/5, VLESS, Trojan, Shadowsocks (SS), VMess, Hysteria2 (HY2));
 - попытка выполнения HTTP-запроса к `http://www.google.com` через каждый поддерживаемый прокси;
 - одно подключение на прокси (без повторных попыток);
 - сохранение результатов проверки в SQLite-базу `proxies.db` с полями `protocol`, `address`, `uri`, `status`, `latency_ms`, `checked_at`;
@@ -35,6 +35,9 @@ socks5://user:pass@example.com:1080
 trojan://password@host.com:443?security=tls#MyTrojan
 vless://uuid-1234@server.com:2053?encryption=none&sni=example.com#Demo
 ss://YWVzLTI1Ni1nY206cGFzc0BleGFtcGxlLmNvbTo4Mzg4#Shadow
+vmess://eyJhZGQiOiJleGFtcGxlLmNvbSIsInBvcnQiOjIwNTN9#VMess
+hy2://password@example.com:443#HY2
+hysteria2://password@example.com:443#Hysteria2
 ```
 
 ## Запуск
@@ -60,7 +63,19 @@ CREATE TABLE proxies (
 );
 ```
 
+## Поддерживаемые протоколы
+
+| Протокол | Тип проверки | Примечания |
+|----------|-------------|-----------|
+| HTTP/HTTPS | HTTP запрос к Google | Используется библиотека requests |
+| SOCKS4/4a/5/5h | HTTP запрос к Google | Используется библиотека requests |
+| VLESS | TCP подключение | Проверка доступности по TCP |
+| Trojan | TCP подключение | Проверка доступности по TCP |
+| Shadowsocks (SS) | TCP подключение | Поддержка Base64 и plain форматов |
+| VMess | TCP подключение | Парсинг JSON конфигурации (Base64 или plain) |
+| Hysteria2 (HY2) | TCP подключение | Поддержка параметров обфускации |
+
 ## Примечания
 - Для HTTP/HTTPS/SOCKS прокси утилита выполняет реальный HTTP-запрос к Google.
-- Для VLESS/Trojan/Shadowsocks выполняется попытка TCP-подключения к указанному хосту и порту (специфические клиенты не требуется).
+- Для VLESS/Trojan/Shadowsocks/VMess/HY2 выполняется попытка TCP-подключения к указанному хосту и порту.
 - Результаты проверок можно анализировать напрямую из SQLite-файла любым менеджером БД.
