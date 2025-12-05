@@ -26,7 +26,7 @@ except ImportError:  # pragma: no cover - зависит от окружения
     )
     sys.exit(1)
 
-TEST_URL = "http://www.google.com"
+TEST_URL = "http://cp.cloudflare.com/"
 TIMEOUT_SECONDS = 10
 PROXIES_FILE = Path("proxies.txt")
 DATABASE_FILE = Path("proxies.db")

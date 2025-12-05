@@ -5,7 +5,7 @@
 ## Возможности
 - чтение списка прокси из файла `proxies.txt` (одна ссылка/URI в строке);
 - парсинг популярных форматов (HTTP/S, SOCKS4/5, VLESS, Trojan, Shadowsocks (SS), VMess, Hysteria2 (HY2));
-- попытка выполнения HTTP-запроса к `http://www.google.com` через каждый поддерживаемый прокси;
+- попытка выполнения HTTP-запроса к `http://cp.cloudflare.com/` через каждый поддерживаемый прокси;
 - одно подключение на прокси (без повторных попыток);
 - сохранение результатов проверки в SQLite-базу `proxies.db` с полями `protocol`, `address`, `uri`, `status`, `latency_ms`, `checked_at`;
 - наглядный прогресс и итоговая статистика в консоли;
@@ -67,8 +67,8 @@ CREATE TABLE proxies (
 
 | Протокол | Тип проверки | Примечания |
 |----------|-------------|-----------|
-| HTTP/HTTPS | HTTP запрос к Google | Используется библиотека requests |
-| SOCKS4/4a/5/5h | HTTP запрос к Google | Используется библиотека requests |
+| HTTP/HTTPS | HTTP запрос к `http://cp.cloudflare.com/` | Используется библиотека requests |
+| SOCKS4/4a/5/5h | HTTP запрос к `http://cp.cloudflare.com/` | Используется библиотека requests |
 | VLESS | TCP подключение | Проверка доступности по TCP |
 | Trojan | TCP подключение | Проверка доступности по TCP |
 | Shadowsocks (SS) | TCP подключение | Поддержка Base64 и plain форматов |
@@ -76,6 +76,6 @@ CREATE TABLE proxies (
 | Hysteria2 (HY2) | TCP подключение | Поддержка параметров обфускации |
 
 ## Примечания
-- Для HTTP/HTTPS/SOCKS прокси утилита выполняет реальный HTTP-запрос к Google.
+- Для HTTP/HTTPS/SOCKS прокси утилита выполняет реальный HTTP-запрос к Cloudflare endpoint (`http://cp.cloudflare.com/`).
 - Для VLESS/Trojan/Shadowsocks/VMess/HY2 выполняется попытка TCP-подключения к указанному хосту и порту.
 - Результаты проверок можно анализировать напрямую из SQLite-файла любым менеджером БД.
